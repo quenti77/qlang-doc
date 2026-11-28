@@ -13,6 +13,7 @@
 .markdown-alert-title { margin:0 0 .3rem; font-weight:700; color:var(--tone); } .markdown-alert-title::before { content:"Info"; }
 .markdown-alert-note { --tone:#2563eb; } .markdown-alert-tip { --tone:#16a34a; } .markdown-alert-warning { --tone:#d97706; } .markdown-alert-caution { --tone:#dc2626; } .markdown-alert-important { --tone:#7c3aed; }
 .markdown-alert-tip .markdown-alert-title::before { content:"Success"; } .markdown-alert-warning .markdown-alert-title::before { content:"Warning"; } .markdown-alert-caution .markdown-alert-title::before { content:"Danger"; } .markdown-alert-important .markdown-alert-title::before { content:"Important"; }
+.markdown-alert .markdown-alert-title:not(:empty)::before { content:none !important; } summary.markdown-alert-title { cursor:pointer; } details.markdown-alert:not([open]) > .markdown-alert-title { margin-bottom:0; }
 :lang(fr) .markdown-alert-tip .markdown-alert-title::before { content:"Succès"; } :lang(fr) .markdown-alert-warning .markdown-alert-title::before { content:"Attention"; }
 .code-block { position:relative; } .code-block > pre { margin-bottom:1rem; }
 .code-tools { position:absolute; top:.45rem; right:.45rem; display:flex; gap:.25rem; opacity:.55; transition:opacity .12s; } @media (hover:hover) { .code-tools { opacity:0; } } .code-block:hover .code-tools, .code-block:focus-within .code-tools, .code-tools:hover { opacity:1; }

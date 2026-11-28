@@ -1,9 +1,16 @@
 import "@markdown/markdown.q" as markdown
 import highlight from "./Highlight.q"
+import supports, colour_code from "./Languages.q"
 
---" A line of code coloured by language: only qlang is coloured, the rest is escaped. --"
+--" Code coloured by language: qlang and the languages of `Languages.q`, the rest is escaped. --"
 fun colour(language: string, code: string) -> string
-    if language == "qlang" or language == "q" then highlight(code) else markdown.escape(code) end
+    if language == "qlang" or language == "q" then
+        highlight(code)
+    elseif supports(language) then
+        colour_code(language, code)
+    else
+        markdown.escape(code)
+    end
 end
 
 --" The code of a `diff-<language>` block: the `+`, `-` or space that starts each line stays as it is, the rest is coloured as `<language>`. The `@@` lines are left alone. --"
@@ -20,7 +27,7 @@ fun colour_diff(language: string, code: string) -> string
     out.join("\n")
 end
 
---" The options of the site: fenced code is coloured by the qlang highlighter when it is qlang, and only escaped otherwise. --"
+--" The options of the site: fenced code is coloured when its language is known (qlang, shell, TOML, JSON, SQL, PHP, JavaScript, Python, diff), and only escaped otherwise. --"
 fun site_options() -> markdown.Options
     let options = markdown.Options.plain()
     options.highlight = fun(language: string, code: string) -> string

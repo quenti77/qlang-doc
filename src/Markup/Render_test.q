@@ -4,10 +4,16 @@ import render_page from "./Render.q"
 fun test_suite()
     describe("render_page", fun()
         it("colours qlang code and leaves other languages escaped", fun()
-            let doc = render_page("# Guide\n\n```qlang\nlet a = 1\n```\n\n```sh\na < b\n```")
+            let doc = render_page("# Guide\n\n```qlang\nlet a = 1\n```\n\n```text\na < b\n```")
             expect(doc.title).to_be("Guide")
             expect(doc.html.contains("<span class=\"tk-decl\">let</span>")).to_be(true)
             expect(doc.html.contains("a &lt; b")).to_be(true)
+        end)
+
+        it("colours the languages it knows", fun()
+            let doc = render_page("```sql\nselect 1\n```\n\n```python\ndef f(): pass\n```")
+            expect(doc.html.contains("<span class=\"tk-control\">select</span>")).to_be(true)
+            expect(doc.html.contains("<span class=\"tk-decl\">def</span>")).to_be(true)
         end)
     end)
 

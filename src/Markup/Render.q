@@ -36,9 +36,22 @@ fun site_options() -> markdown.Options
     options
 end
 
---" The quotes that stand out are `> [!INFO]`, `> [!SUCCESS]`, `> [!WARNING]` and `> [!DANGER]` (the Markdown library knows them as note, tip, warning and caution). --"
+--" The quotes that stand out are `> [!INFO]`, `> [!SUCCESS]`, `> [!WARNING]` and `> [!DANGER]` (the Markdown library knows them as note, tip, warning and caution), with a title of their own (`> [!INFO] Title`) and a fold mark (`> [!INFO]- Title` closed, `+` open). --"
 let ALERTS = [["info", "NOTE"], ["success", "TIP"], ["warning", "WARNING"], ["danger", "CAUTION"]]
 
+--" The name of the library for the alert that the line opens, and what follows `[!KIND]` (a fold mark and a title); empty when it opens none. --"
+fun alert_start(line: string) -> array<string>
+    let body = if line.starts_with(">") then line.substring(1, line.len()).trim() else "" end
+    for pair in ALERTS do
+        let mark = "[!" + pair[0] + "]"
+        if body.len() >= mark.len() and body.substring(0, mark.len()).lower() == mark then
+            return [pair[1], body.substring(mark.len(), body.len())]
+        end
+    end
+    ["", ""]
+end
+
+--" `> [!INFO]` and the others become the `> [!NOTE]`… of the library, keeping the fold mark and the title that follow. --"
 fun alert_markers(source: string) -> string
     let out: array<string> = []
     let fenced = false
@@ -46,24 +59,20 @@ fun alert_markers(source: string) -> string
         if line.starts_with("```") then
             fenced = not fenced
         end
-        let rest = if not fenced and line.starts_with(">") then line.substring(1, line.len()).trim().lower() else "" end
-        let kept = line
-        for pair in ALERTS do
-            if rest == "[!" + pair[0] + "]" then
-                kept = "> [!" + pair[1] + "]"
-            end
-        end
-        out.push(kept)
+        let start = if fenced then ["", ""] else alert_start(line) end
+        out.push(if start[0] == "" then line else "> [!" + start[0] + "]" + start[1] end)
     end
     out.join("\n")
 end
 
---" The title of an alert comes from the stylesheet, in the language of the page: the library writes it in English. --"
+--" The title of an alert that has none of its own comes from the stylesheet, in the language of the page: the library writes it in English. --"
 fun alert_titles(html: string) -> string
     let out = html
     for pair in ALERTS do
         let name = pair[1].lower()
-        out = out.replace("<p class=\"markdown-alert-title\">" + name.substring(0, 1).upper() + name.substring(1, name.len()) + "</p>", "<p class=\"markdown-alert-title\"></p>")
+        let english = name.substring(0, 1).upper() + name.substring(1, name.len())
+        out = out.replace("<p class=\"markdown-alert-title\">" + english + "</p>", "<p class=\"markdown-alert-title\"></p>")
+        out = out.replace("<summary class=\"markdown-alert-title\">" + english + "</summary>", "<summary class=\"markdown-alert-title\"></summary>")
     end
     out
 end

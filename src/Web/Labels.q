@@ -32,6 +32,7 @@ let ACTION_LABELS: map<string, string> = {
     "release.create": "Version créée",
     "release.delete": "Version supprimée",
     "release.publish": "Version publiée",
+    "release.refresh": "Version mise à jour",
     "release.restore": "Version rétablie dans la copie de travail",
     "release.rollback": "Retour à une version antérieure",
     "release.unpublish": "Documentation dépubliée",

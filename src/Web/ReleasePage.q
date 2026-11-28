@@ -123,6 +123,18 @@ impl ReleasePage
         Response.redirect("/admin/releases")
     end
 
+    #[web.Post("/:id/refresh")]
+    #[web.Guard("admin")]
+    public fun refresh(self, req: Request, #[web.Path] id: int) -> Response
+        let done = self.docs.refresh_release(id, uid_of(req))
+        if done.is_err() then
+            fail(req, done.unwrap_err())
+        else
+            ok(req, "Version mise à jour : {done.unwrap()} changement(s) repris de la copie de travail.")
+        end
+        Response.redirect("/admin/releases/{id}")
+    end
+
     #[web.Post("/:id/restore")]
     #[web.Guard("admin")]
     public fun restore(self, req: Request, #[web.Path] id: int) -> Response

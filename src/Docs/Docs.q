@@ -607,6 +607,31 @@ impl Docs
         Ok(true)
     end
 
+    --" Replaces the content of a release by the working copy now, keeping its name, its qlang version, its date and whether it is the published one. Returns the number of pages that changed. --"
+    public fun refresh_release(self, id: int, actor: int?) -> Result<int, string>
+        let release = self.store.release(id)
+        if release == none then
+            return Err("Version introuvable.")
+        end
+        let snap = self.snapshot()
+        if snap.1.is_empty() then
+            return Err("Il n'y a aucune page à publier.")
+        end
+        let changed = changes_between(self.store.release_pages(id), snap.1).len()
+        self.store.atomic(fun() -> bool
+            self.store.clear_release_content(id)
+            for f in snap.0 do
+                self.store.add_release_folder(id, f)
+            end
+            for p in snap.1 do
+                self.store.add_release_page(id, p)
+            end
+            true
+        end)
+        self.store.log(actor, "release.refresh", "release", id, "Version {release.label} mise à jour depuis la copie de travail ({changed} changement(s))", Json.object({ "label": Json.string(release.label), "changes": Json.number(changed as float) }))
+        Ok(changed)
+    end
+
     public fun delete_release(self, id: int, actor: int?) -> Result<bool, string>
         let release = self.store.release(id)
         if release == none then

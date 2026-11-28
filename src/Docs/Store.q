@@ -394,6 +394,12 @@ impl Store
         out
     end
 
+    --" Empties a release of its folders and pages (the release itself stays). --"
+    public fun clear_release_content(self, id: int)
+        self.exec("DELETE FROM release_pages WHERE release_id = ?", [num(id)])
+        self.exec("DELETE FROM release_folders WHERE release_id = ?", [num(id)])
+    end
+
     public fun delete_release(self, id: int)
         self.exec("DELETE FROM releases WHERE id = ?", [num(id)])
     end

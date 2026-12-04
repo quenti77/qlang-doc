@@ -6,6 +6,7 @@ import "@std/web/cache.q" as cc
 import Config from "./Config.q"
 import Store from "../Docs/Store.q"
 import Docs from "../Docs/Docs.q"
+import Security from "../Auth/Security.q"
 import Views from "../Web/Views.q"
 import Public from "../Web/Public.q"
 import PackagePages from "../Web/PackagePages.q"
@@ -18,35 +19,45 @@ import "../Web/ImportPage.q" as import_page
 import "../Web/ReleasePage.q" as release_page
 import "../Web/AuditPage.q" as audit_page
 import "../Web/AccountPage.q" as account_page
+import "../Web/SecurityPage.q" as security_page
 import "../Web/PackageAdminPage.q" as package_admin_page
 import MemberPage from "../Web/MemberPage.q"
 
---" The guard of the panel: whoever has no signed session, or whose account is gone, goes to the login page. --"
-fun auth_guard(docs: Docs) -> fun(Request) -> Response?
+--" The guard of the panel: whoever has no signed session, or whose account is gone, goes to the login page; an administrator who
+has not set the second factor up yet is sent to the page that does it, and to nothing else. --"
+fun auth_guard(docs: Docs, security: Security) -> fun(Request) -> Response?
     fun(req: Request) -> Response?
         let session = sessions.session_of(req)
         let held = session.get("uid")
         let id = if held == none then none else held.to_int() end
         let account = if id == none then none else docs.store.account(id) end
         if account == none then
-            session.clear()
+            if id != none then
+                session.clear()
+            end
             return Response.redirect("/admin/login")
         end
         if account.role == "member" then
             return Response.redirect("/")
+        end
+        if security.must_set_up(account) and not req.path.starts_with("/admin/security") then
+            return Response.redirect("/admin/security")
         end
         none
     end
 end
 
 --" What only an administrator may do (releases, accounts). --"
-fun admin_guard(docs: Docs) -> fun(Request) -> Response?
+fun admin_guard(docs: Docs, security: Security) -> fun(Request) -> Response?
     fun(req: Request) -> Response?
         let held = sessions.session_of(req).get("uid")
         let id = if held == none then none else held.to_int() end
         let account = if id == none then none else docs.store.account(id) end
         if account == none or account.role != "admin" then
             return web.Problem { status: 403, message: "réservé aux administrateurs" }.to_response()
+        end
+        if security.must_set_up(account) then
+            return Response.redirect("/admin/security")
         end
         none
     end
@@ -89,7 +100,8 @@ fun build(db: Db, config: Config) -> web.App
     let site = Public.new(docs, views.unwrap(), config.signup_open)
     let registry = Registry.new(docs.store, Options { submissions_open: config.submissions_open, hosts: config.git_hosts })
     let packages = PackagePages.new(docs, views.unwrap(), registry, config.base_url, config.signup_open)
-    let members = MemberPage.new(docs, views.unwrap(), config.signup_open)
+    let security = Security.new(docs.store, config.totp_key)
+    let members = MemberPage.new(docs, views.unwrap(), security, config.signup_open)
     let app = web.App.new([])
     app.use(sessions.sessions_using(config.session_secret, sessions.Options {
         secure: config.secure_cookies, lifetime: 28800, same_site: "Lax", store: none, prefix: "doc",
@@ -104,13 +116,17 @@ fun build(db: Db, config: Config) -> web.App
         if req.path == "/packages/submit" or req.path == "/account/register" then
             return limiter(req, next)
         end
-        if req.path == "/account/login" then sign_in_limiter(req, next) else next(req) end
+        if req.path == "/account/login" or req.path == "/account/login/otp" or req.path == "/admin/login" or req.path == "/admin/login/otp" then
+            return sign_in_limiter(req, next)
+        end
+        next(req)
     end)
     app.container.set(docs)
+    app.container.set(security)
     app.container.set(views.unwrap())
     app.container.set(registry)
-    app.guard("auth", auth_guard(docs))
-    app.guard("admin", admin_guard(docs))
+    app.guard("auth", auth_guard(docs, security))
+    app.guard("admin", admin_guard(docs, security))
     let checks = health.Health.new()
     checks.check("database", health.db_check(db))
     checks.mount(app, "/health")
@@ -123,6 +139,7 @@ fun build(db: Db, config: Config) -> web.App
     app.discover(Reflect.declared(release_page))
     app.discover(Reflect.declared(audit_page))
     app.discover(Reflect.declared(account_page))
+    app.discover(Reflect.declared(security_page))
     app.discover(Reflect.declared(package_admin_page))
     app.get("/playground", fun(req: Request) -> Response packages.playground(req) end)
     app.get("/packages", fun(req: Request) -> Response packages.list(req) end)
@@ -136,6 +153,10 @@ fun build(db: Db, config: Config) -> web.App
     app.get("/account/register", fun(req: Request) -> Response members.register_form(req) end)
     app.post("/account/register", fun(req: Request) -> Response members.register(req) end)
     app.post("/account/logout", fun(req: Request) -> Response members.logout(req) end)
+    app.get("/account/login/otp", fun(req: Request) -> Response members.otp_form(req) end)
+    app.post("/account/login/otp", fun(req: Request) -> Response members.otp(req) end)
+    app.get("/account/security", fun(req: Request) -> Response members.security(req) end)
+    app.post("/account/security/:action", fun(req: Request) -> Response members.security_action(req, req.params.get("action", "")) end)
     app.post("/hooks/git", hook_handler(registry, config.hook_secret))
     app.not_found(fun(req: Request) -> Response site.handle(req) end)
     let problems = app.validate()

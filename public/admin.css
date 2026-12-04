@@ -85,3 +85,5 @@ tr.changes > td { padding-top:0; }
   .bulk { gap:.6rem; } .bulk > * { flex:1 1 100%; } .bulk label, .bulk select { width:100%; } .bulk .btn { flex:0 0 auto; }
   .tabs { margin-bottom:.6rem; } .tabs.sections { margin-bottom:1rem; row-gap:.4rem; }
 }
+.codes { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(10rem,1fr)); gap:.5rem; } .codes li { padding:.4rem .6rem; border:1px solid var(--border, currentColor); border-radius:4px; text-align:center; }
+.facts { display:grid; grid-template-columns:max-content 1fr; gap:.35rem 1rem; } .facts dt { color:var(--muted); } .facts dd { margin:0; } .break { word-break:break-all; }

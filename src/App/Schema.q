@@ -192,6 +192,27 @@ fun all_migrations() -> array<migrate.Migration>
             ],
             down: ["DROP TABLE sections"],
         },
+        migrate.Migration {
+            id: "009_totp",
+            up: [
+                "ALTER TABLE users ADD COLUMN totp_secret VARCHAR(200) NOT NULL DEFAULT ''",
+                "ALTER TABLE users ADD COLUMN totp_enabled BOOLEAN NOT NULL DEFAULT false",
+                "ALTER TABLE users ADD COLUMN totp_step BIGINT NOT NULL DEFAULT 0",
+                "CREATE TABLE recovery_codes (
+                    id BIGSERIAL PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    code_hash VARCHAR(64) NOT NULL,
+                    used_at BIGINT,
+                    UNIQUE (user_id, code_hash)
+                )",
+            ],
+            down: [
+                "DROP TABLE recovery_codes",
+                "ALTER TABLE users DROP COLUMN totp_step",
+                "ALTER TABLE users DROP COLUMN totp_enabled",
+                "ALTER TABLE users DROP COLUMN totp_secret",
+            ],
+        },
     ]
 end
 

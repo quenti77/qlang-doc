@@ -6,6 +6,9 @@ struct Account
     public login: string
     public role: string
     public password_hash: string
+    public totp_secret: string
+    public totp_enabled: bool
+    public totp_step: int
 end
 
 struct Folder

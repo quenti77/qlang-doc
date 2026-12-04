@@ -24,13 +24,13 @@ impl Config
             return Err(Error { message: "DOC_SESSION_SECRET must be set, with at least 32 characters" })
         end
         let totp_key = env.get("DOC_TOTP_KEY")
-        if totp_key != none and totp_key.len() < 32 then
+        if totp_key != none and totp_key != "" and totp_key.len() < 32 then
             return Err(Error { message: "DOC_TOTP_KEY must have at least 32 characters (it seals the second-factor secrets; without it the session secret is used)" })
         end
         Ok(Config {
             database_url: url,
             session_secret: secret,
-            totp_key: env.get("DOC_TOTP_KEY") ?? secret,
+            totp_key: if totp_key == none or totp_key == "" then secret else totp_key end,
             secure_cookies: env.get("DOC_SECURE_COOKIES") == "1",
             submissions_open: env.get("DOC_SUBMISSIONS") == "open",
             signup_open: env.get("DOC_SIGNUP") != "closed",

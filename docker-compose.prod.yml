@@ -9,6 +9,7 @@ x-site: &site
     # the database is on the private network of the compose file: no TLS needed (sslmode=disable says so)
     DOC_DATABASE_URL: postgres://qlang_doc:${DOC_DB_PASSWORD:?set DOC_DB_PASSWORD}@db:5432/qlang_doc?sslmode=disable
     DOC_SESSION_SECRET: ${DOC_SESSION_SECRET:?set DOC_SESSION_SECRET (32 characters at least)}
+    DOC_TOTP_KEY: ${DOC_TOTP_KEY:?set DOC_TOTP_KEY (32 characters at least, it seals the second-factor secrets)}
     DOC_ADMIN_LOGIN: ${DOC_ADMIN_LOGIN:-admin}
     DOC_ADMIN_PASSWORD: ${DOC_ADMIN_PASSWORD:?set DOC_ADMIN_PASSWORD (12 characters at least)}
     DOC_BASE_URL: ${DOC_BASE_URL:?set DOC_BASE_URL}

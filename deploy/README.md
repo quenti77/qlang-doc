@@ -11,7 +11,7 @@ curl -fsSL https://raw.githubusercontent.com/quenti77/qlang-doc/main/deploy/env.
 chmod 600 .env
 ```
 
-Fill `.env`: `DOC_DB_PASSWORD`, `DOC_SESSION_SECRET` and `DOC_ADMIN_PASSWORD` are required (`openssl rand -hex 32` makes a good secret), `DOC_BASE_URL` is the public address. Sign-up and package submissions stay closed until `DOC_SIGNUP` and `DOC_SUBMISSIONS` say otherwise.
+Fill `.env`: `DOC_DB_PASSWORD`, `DOC_SESSION_SECRET`, `DOC_TOTP_KEY` and `DOC_ADMIN_PASSWORD` are required (`openssl rand -hex 32` makes a good secret; keep `DOC_TOTP_KEY` once it is set: it seals the second-factor secrets, and changing it means everyone sets the second factor up again), `DOC_BASE_URL` is the public address. Sign-up and package submissions stay closed until `DOC_SIGNUP` and `DOC_SUBMISSIONS` say otherwise.
 
 ## 2. The image
 

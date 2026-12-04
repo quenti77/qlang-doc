@@ -1,11 +1,12 @@
 <h1>Comptes</h1>
 <table class="list">
-  <thead><tr><th>Identifiant</th><th>Rôle</th><th class="right">Actions</th></tr></thead>
+  <thead><tr><th>Identifiant</th><th>Rôle</th><th>2FA</th><th class="right">Actions</th></tr></thead>
   <tbody>
   {% for a in accounts %}
     <tr>
       <td>{{ a.login }}</td>
       <td>{% if a.is_admin %}administrateur{% else %}éditeur{% end %}</td>
+      <td>{% if a.has_totp %}active{% else %}<span class="muted">non</span>{% end %}</td>
       <td class="right actions">
         <details class="pop"><summary class="btn small">Mot de passe</summary>
           <form method="post" action="/admin/accounts/{{ a.id }}/password" class="stack pop-body">{{ csrf | raw }}
@@ -13,6 +14,7 @@
             <button class="btn primary" type="submit">Changer</button>
           </form>
         </details>
+        {% if a.has_totp %}<form method="post" action="/admin/accounts/{{ a.id }}/totp-reset" data-confirm="Réinitialiser la double authentification de {{ a.login }} ?">{{ csrf | raw }}<button class="btn small" type="submit">Réinitialiser la 2FA</button></form>{% end %}
         <form method="post" action="/admin/accounts/{{ a.id }}/delete" data-confirm="Supprimer le compte {{ a.login }} ?">{{ csrf | raw }}<button class="btn small danger" type="submit">Supprimer</button></form>
       </td>
     </tr>

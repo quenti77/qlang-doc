@@ -39,6 +39,7 @@
     <div class="user-body">
       <p class="who"><span class="muted">Connecté</span><br>{{ viewer.login }}</p>
       {% if viewer.staff %}<a href="/admin">Admin</a>{% end %}
+      <a href="/account/security">Sécurité</a>
       <form method="post" action="/account/logout">{{ viewer.csrf | raw }}<button class="link" type="submit">Déconnexion</button></form>
     </div>
   </details>

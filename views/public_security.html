@@ -1,0 +1,41 @@
+<main class="wrap narrow">
+<h1>Sécurité</h1>
+{% if has_flash %}<div class="flash flash-error">{{ flash }}</div>{% end %}
+{% if has_codes %}
+<section class="stack wide">
+  <h2>Codes de secours</h2>
+  <p>Chaque code ne sert qu'une fois, à la place du code de l'application, si tu perds ton téléphone. <strong>Note-les maintenant</strong> : ils ne seront plus affichés.</p>
+  <ul class="codes">{% for c in codes %}<li><code>{{ c }}</code></li>{% end %}</ul>
+</section>
+{% end %}
+<h2>Double authentification</h2>
+{% if enabled %}
+<p>Elle est <strong>active</strong>. Il te reste {{ left }} code(s) de secours.</p>
+<form method="post" action="/account/security/codes" class="stack wide">{{ csrf | raw }}
+  <label>Code de l'application <input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+  <div><button class="btn" type="submit">Renouveler les codes de secours</button></div>
+</form>
+{% if can_disable %}
+<form method="post" action="/account/security/disable" class="stack wide" data-confirm="Désactiver la double authentification ?">{{ csrf | raw }}
+  <label>Code de l'application <input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+  <div><button class="btn danger" type="submit">Désactiver</button></div>
+</form>
+{% else %}
+<p class="muted">Un administrateur ne peut pas la désactiver.</p>
+{% end %}
+{% else %}
+<p>Ajoute ce compte dans une application d'authentification (1Password, Aegis, Google Authenticator…) : choisis la saisie manuelle et recopie la clé, ou ouvre l'adresse <code>otpauth</code> si ton gestionnaire la lit.</p>
+{% if has_setup %}
+<dl class="facts">
+  <dt>Clé</dt><dd><code>{{ secret }}</code></dd>
+  <dt>Adresse</dt><dd><code class="break">{{ uri }}</code></dd>
+  <dt>Réglages</dt><dd>SHA-1, 6 chiffres, 30 secondes</dd>
+</dl>
+<form method="post" action="/account/security/confirm" class="stack wide">{{ csrf | raw }}
+  <label>Premier code affiché par l'application <input name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus></label>
+  <div><button class="btn primary" type="submit">Activer</button></div>
+</form>
+<form method="post" action="/account/security/restart">{{ csrf | raw }}<button class="btn small" type="submit">Générer une autre clé</button></form>
+{% end %}
+{% end %}
+</main>

@@ -4,7 +4,7 @@ The documentation site and the package registry of [qlang](https://github.com/qu
 
 - **Documentation**: pages in sections and folders, two locales, revisions with a diff, an audit log, a Markdown editor with a live preview, and a playground.
 - **Registry**: packages read from public git repositories (tags, manifest, README), a submission queue, and the index in the format of `qlang search`.
-- **Accounts**: a first administrator from the environment, public sign-up for members.
+- **Accounts**: a first administrator from the environment, public sign-up for members. A second factor (a code from an authenticator application, TOTP of the RFC 6238, with recovery codes) is required for administrators and optional for everyone else.
 
 It needs qlang 1.12 or later, Docker (for Postgres) and `make`.
 
@@ -25,6 +25,7 @@ The development values are in the `Makefile` (they protect nothing). The adminis
 | `DOC_DATABASE_URL` | Postgres URL (required) | |
 | `DOC_SESSION_SECRET` | secret of the session cookie, 32 characters at least (required) | |
 | `DOC_ADMIN_LOGIN`, `DOC_ADMIN_PASSWORD` | first administrator, used by `seed.q` (password: 12 characters at least) | `admin` |
+| `DOC_TOTP_KEY` | key that seals the second-factor secrets in the database, 32 characters at least. Changing it makes the secrets unreadable: everyone sets the second factor up again (`tools/reset-totp.q`) | `DOC_SESSION_SECRET` |
 | `DOC_SECURE_COOKIES` | `1` behind HTTPS | off |
 | `DOC_SUBMISSIONS` | `open` lets visitors submit packages | closed |
 | `DOC_SIGNUP` | `closed` stops public sign-up | open |
@@ -55,6 +56,7 @@ All of them are safe to run again.
 qlang run tools/import-tree.q -- fr ../qlang-learn/content/fr   # a folder of Markdown files
 qlang run tools/import-index.q -- ../qlang/packages.json        # the packages of an index file
 qlang run tools/split-generated.q                               # spread imported pages over the sections
+qlang run tools/reset-totp.q -- LOGIN                           # clear the second factor of an account that lost it
 qlang run --allow-process tools/sync-packages.q                 # read the git repositories (cron / systemd timer)
 ```
 

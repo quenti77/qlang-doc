@@ -18,6 +18,11 @@ fun col_int(row: Row, name: string) -> int
     row.get(name, Json.null()).as_number() as int
 end
 
+fun col_bool(row: Row, name: string) -> bool
+    let v = row.get(name, Json.null())
+    not v.is_null() and v.as_bool()
+end
+
 fun col_opt(row: Row, name: string) -> int?
     let v = row.get(name, Json.null())
     if v.is_null() then none else v.as_number() as int end
@@ -29,7 +34,7 @@ fun col_text(row: Row, name: string) -> string
 end
 
 fun account_of(row: Row) -> Account
-    Account { id: col_int(row, "id"), login: col_text(row, "login"), role: col_text(row, "role"), password_hash: col_text(row, "password_hash") }
+    Account { id: col_int(row, "id"), login: col_text(row, "login"), role: col_text(row, "role"), password_hash: col_text(row, "password_hash"), totp_secret: col_text(row, "totp_secret"), totp_enabled: col_bool(row, "totp_enabled"), totp_step: col_int(row, "totp_step") }
 end
 
 fun folder_of(row: Row) -> Folder
@@ -126,6 +131,44 @@ impl Store
 
     public fun update_password(self, id: int, hash: string)
         self.exec("UPDATE users SET password_hash = ? WHERE id = ?", [text(hash), num(id)])
+    end
+
+    -- Second factor
+
+    --" Keeps a sealed secret that is not yet confirmed: the second factor is not asked until `totp_enable`. --"
+    public fun totp_begin(self, id: int, sealed: string)
+        self.exec("UPDATE users SET totp_secret = ?, totp_enabled = false, totp_step = 0 WHERE id = ?", [text(sealed), num(id)])
+    end
+
+    public fun totp_enable(self, id: int, counter: int)
+        self.exec("UPDATE users SET totp_enabled = true, totp_step = ? WHERE id = ?", [num(counter), num(id)])
+    end
+
+    --" Writes the number of the step that was used, if it is above the last one: false when another request got there first. --"
+    public fun totp_use_step(self, id: int, counter: int) -> bool
+        self.exec("UPDATE users SET totp_step = ? WHERE id = ? AND totp_step < ?", [num(counter), num(id), num(counter)]) > 0
+    end
+
+    public fun totp_clear(self, id: int)
+        self.exec("UPDATE users SET totp_secret = '', totp_enabled = false, totp_step = 0 WHERE id = ?", [num(id)])
+        self.exec("DELETE FROM recovery_codes WHERE user_id = ?", [num(id)])
+    end
+
+    --" Replaces the recovery codes of an account (only their hashes are kept). --"
+    public fun recovery_replace(self, id: int, hashes: array<string>)
+        self.exec("DELETE FROM recovery_codes WHERE user_id = ?", [num(id)])
+        for h in hashes do
+            self.exec("INSERT INTO recovery_codes (user_id, code_hash) VALUES (?, ?)", [num(id), text(h)])
+        end
+    end
+
+    --" Uses a recovery code: true once, false for a code that is unknown or already used. --"
+    public fun recovery_use(self, id: int, hash: string) -> bool
+        self.exec("UPDATE recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ? AND used_at IS NULL", [num(self.now()), num(id), text(hash)]) > 0
+    end
+
+    public fun recovery_left(self, id: int) -> int
+        col_int(self.rows("SELECT COUNT(*) AS n FROM recovery_codes WHERE user_id = ? AND used_at IS NULL", [num(id)])[0], "n")
     end
 
     public fun delete_account(self, id: int)
